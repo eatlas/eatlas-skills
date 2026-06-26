@@ -1,0 +1,22 @@
+# Per-install configuration (contains local machine paths)
+config.json
+skills/*/config.json
+
+# Local PID cache built up by the skill over time (machine-specific)
+skills/*/cache/
+
+# Scratch / working files
+scratch/
+**/_tmp_*.json
+**/_tmp_*.xml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+{
+  "_comment": "db_path is OPTIONAL. Point it at your local copy of the eAtlas projects workbook to use it as a known-good PID cache. Leave it empty to run with the local CSV cache and the ORCID/ROR APIs only.",
+  "db_path": ""
+}
