@@ -49,31 +49,51 @@ API call.
   `LastName`, `ORCID`, `Email`, `Institute`) and `Institutions`
   (`InstitutionID`, `Name`, `RORName`, `ROR`). The local cache CSVs use the same
   columns.
+## Files and paths
 
-## Working directory
+This skill is normally installed in a **global** skills folder, separate from
+the user's project workspace. To avoid "write outside the workspace" warnings:
 
-Run all commands from the skill folder (`skills/pid-author-xml`) so the relative
-`scripts/...` paths, `config.json`, and `cache/` resolve correctly.
+- **Scripts, `config.json`, and `cache/`** live in the **skill directory** (the
+  folder containing this `SKILL.md`). The scripts find `config.json` and
+  `cache/` automatically via their own location, so the working directory does
+  not matter. Refer to the scripts by their full path in the skill directory,
+  shown below as `<skill-dir>`.
+- **Temporary files** (the JSON inputs you create for the scripts, and any
+  saved XML output) must go in a **`scratch/` folder inside the current
+  workspace**. Create `scratch/` if it does not exist and write the temp files
+  there (e.g. `scratch/pid_authors.json`). These files are disposable.
 
 ## Environment
 
-Run the scripts in the dedicated conda environment (stdlib + `openpyxl`; the
-latter is only needed when an Excel database is configured):
+Which Python to use depends on whether the Excel database is configured. In the
+commands below, `<python>` means:
+
+- **No Excel database** (cache + APIs only — the common case): a generic
+  **Python 3.8+** is enough, because the scripts are stdlib-only on this path.
+  Use `python` (or `python3`). No conda environment is needed.
+- **Excel database configured** (`config.json` `db_path` is set): reading the
+  workbook needs `openpyxl`. Use a Python that has it — create the dedicated
+  conda environment once and use `conda run -n pid-helper python`:
+
+  ```bash
+  conda env create -f "<skill-dir>/environment.yml"
+  ```
+
+So `<python>` is either `python` or `conda run -n pid-helper python`. (If a
+database is configured but the interpreter lacks `openpyxl`, the scripts do not
+crash — they warn and fall back to the cache and APIs.)
+
+Examples:
 
 ```bash
-conda run -n pid-helper python scripts/pid_lookup.py ...
-conda run -n pid-helper python scripts/generate_xml.py ...
-```
-
-If the environment does not exist, create it first:
-
-```bash
-conda env create -f environment.yml
+<python> "<skill-dir>/scripts/pid_lookup.py" ...
+<python> "<skill-dir>/scripts/generate_xml.py" ...
 ```
 
 Note: `conda run` cannot accept a multi-line `python -c` script. Always run the
-`.py` files, and pass JSON via `--in <file>` (write a temp file) rather than a
-multi-line stdin string.
+`.py` files, and pass JSON via `--in <file>` (write a temp file under
+`scratch/`) rather than a multi-line stdin string.
 
 ## Workflow
 
@@ -104,7 +124,8 @@ person:
 
 ### 3. Look up ORCIDs and RORs (Python)
 
-Write the parsed authors to a temp JSON file and resolve:
+Write the parsed authors to `scratch/pid_authors.json` in the workspace and
+resolve:
 
 ```json
 {
@@ -117,7 +138,7 @@ Write the parsed authors to a temp JSON file and resolve:
 ```
 
 ```bash
-conda run -n pid-helper python scripts/pid_lookup.py resolve --in tmp_authors.json
+<python> "<skill-dir>/scripts/pid_lookup.py" resolve --in scratch/pid_authors.json
 ```
 
 The script returns a `sources` block (showing whether the eAtlas database was
@@ -209,8 +230,8 @@ future runs skip the API call. The cache uses `Family, Given` names and the same
 fields as the database.
 
 ```bash
-conda run -n pid-helper python scripts/pid_lookup.py cache-add-person --first Malcolm --last McCulloch --orcid https://orcid.org/0000-0003-1538-1558 --institute UWA
-conda run -n pid-helper python scripts/pid_lookup.py cache-add-institution --institution-id UWA --name "University of Western Australia" --ror-name "The University of Western Australia" --ror https://ror.org/047272k79
+<python> "<skill-dir>/scripts/pid_lookup.py" cache-add-person --first Malcolm --last McCulloch --orcid https://orcid.org/0000-0003-1538-1558 --institute UWA
+<python> "<skill-dir>/scripts/pid_lookup.py" cache-add-institution --institution-id UWA --name "University of Western Australia" --ror-name "The University of Western Australia" --ror https://ror.org/047272k79
 ```
 
 Entries are de-duplicated by ORCID/ROR (or name). Only add entries you have
@@ -219,8 +240,10 @@ report (step 7) as candidates to add to that database.
 
 ### 6. Generate the XML (Python)
 
+Write the resolved spec to `scratch/pid_spec.json` in the workspace, then:
+
 ```bash
-conda run -n pid-helper python scripts/generate_xml.py --in tmp_spec.json
+<python> "<skill-dir>/scripts/generate_xml.py" --in scratch/pid_spec.json
 ```
 
 This prints the `cit:citedResponsibleParty` blocks (to paste into

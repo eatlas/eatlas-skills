@@ -73,12 +73,18 @@ Then follow the per-skill setup below.
 
 ### pid-author-xml
 
-1. **Create the Python environment** (from the skill folder):
+1. **Python.** Without an Excel database (cache + APIs only — the common case)
+   the scripts are stdlib-only, so a generic **Python 3.8+** is enough and no
+   conda environment is needed. Only the optional Excel database (step 2) needs
+   `openpyxl`; if you use it, create the dedicated environment once:
 
    ```bash
    cd skills/pid-author-xml
    conda env create -f environment.yml      # creates the "pid-helper" env
    ```
+
+   Then run the scripts with `conda run -n pid-helper python ...`; otherwise just
+   use `python ...`.
 
 2. **Configure the database path (optional).** The skill works without a
    database — using its own local cache (`cache/`, built up over time from
